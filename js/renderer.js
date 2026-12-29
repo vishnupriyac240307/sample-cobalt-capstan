@@ -38,6 +38,17 @@ export class Renderer {
 
     ctx.clearRect(0, 0, w, h);
 
+    // Subtle magnetic tremor screen-shake when active
+    const shaking = Boolean(state.env?.tremorActive);
+    ctx.save();
+    if (shaking) {
+      const mag = (state.env.tremorIntensity || 0.5) * 4;
+      ctx.translate(
+        Math.sin(state.elapsed * 42) * mag,
+        Math.cos(state.elapsed * 37) * mag * 0.65
+      );
+    }
+
     this.drawSky(ctx, w, surfaceY, state.elapsed);
     this.drawOcean(ctx, w, h, surfaceY, state);
     this.drawFarRockRidges(ctx, w, h, surfaceY);
@@ -52,6 +63,8 @@ export class Renderer {
     drawCapstanMachinery(ctx, w, surfaceY, state);
     this.drawVesselAndCapstan(ctx, w, surfaceY, state);
     this.drawAtmosphericLighting(ctx, w, h, surfaceY, state);
+    ctx.restore();
+
     this.drawTensionBar(ctx, w, h, state);
   }
 
@@ -468,6 +481,10 @@ export class Renderer {
     // Magnetic ore tremor warning indicator (subtle pulse at top of shaft)
     const env = state.env;
     if (env && (env.tremorWarning || env.tremorActive)) {
+      if (env.tremorActive) {
+        ctx.fillStyle = "rgba(255, 91, 91, 0.12)";
+        ctx.fillRect(0, 0, w, h);
+      }
       ctx.fillStyle = env.tremorActive ? CONFIG.palette.danger : CONFIG.palette.lampAmber;
       ctx.globalAlpha = 0.65 + 0.35 * Math.sin(state.elapsed * 14);
       ctx.font = "bold 11px system-ui, sans-serif";
