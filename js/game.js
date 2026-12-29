@@ -111,6 +111,23 @@ export class Game {
       }
     }
 
+    // Shifting deep-crust currents
+    const currentBoost = this.state.hauling ? 1.45 : 1.0;
+    for (const c of this.state.currents) {
+      c.offset += c.speed * currentBoost * dt * 0.22;
+      if (c.offset > 1.35) {
+        c.offset = -c.length - 0.15;
+      }
+    }
+
+    // Rising cobalt mineral sparks
+    for (const s of this.state.cobaltSparks) {
+      s.y -= s.speedY * dt;
+      if (s.y < 0.05) {
+        s.y = 0.98;
+      }
+    }
+
     if (this.state.mode !== "playing") {
       this.state.capstanAngle += dt * 0.25;
       return;

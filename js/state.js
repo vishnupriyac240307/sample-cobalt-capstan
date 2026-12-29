@@ -17,8 +17,42 @@ export function createInitialState() {
       swayPhase: 0,
     },
     bubbles: createBubbles(CONFIG.bubbleCount),
+    currents: createCurrents(CONFIG.currentCount),
+    cobaltSparks: createCobaltSparks(CONFIG.cobaltSparkCount),
     fps: 0,
   };
+}
+
+function createCurrents(count) {
+  const currents = [];
+  for (let i = 0; i < count; i++) {
+    currents.push({
+      y: 0.1 + (i / count) * 0.82,
+      phase: Math.random() * Math.PI * 2,
+      speed: 0.25 + Math.random() * 0.45,
+      length: 0.18 + Math.random() * 0.26,
+      offset: Math.random(),
+      alpha: 0.08 + Math.random() * 0.12,
+      width: 1.5 + Math.random() * 2.2,
+    });
+  }
+  return currents;
+}
+
+function createCobaltSparks(count) {
+  const sparks = [];
+  for (let i = 0; i < count; i++) {
+    const onLeft = i % 2 === 0;
+    sparks.push({
+      x: onLeft ? 0.02 + Math.random() * 0.16 : 0.82 + Math.random() * 0.16,
+      y: 0.18 + Math.random() * 0.78,
+      radius: 1 + Math.random() * 2.2,
+      speedY: 0.015 + Math.random() * 0.035,
+      driftPhase: Math.random() * Math.PI * 2,
+      alpha: 0.25 + Math.random() * 0.55,
+    });
+  }
+  return sparks;
 }
 
 function createBubbles(count) {
