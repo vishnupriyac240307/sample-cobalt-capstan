@@ -8,6 +8,7 @@ import {
 import { applyChainForceToBarge, BARGE_CONFIG } from "./barge-physics.js";
 import { updateEnvironment, getEnvironmentTensionBias } from "./hazards.js";
 import { evaluateAllCollisions } from "./collisions.js";
+import { LEVEL_1, checkLevel1Outcome } from "./level1.js";
 
 export class Game {
   constructor(renderer, ui) {
@@ -36,7 +37,7 @@ export class Game {
         event.preventDefault();
         if (this.state.mode === "playing") {
           this.state.hauling = true;
-        } else if (this.state.mode === "title" || this.state.mode === "snapped") {
+        } else if (this.state.mode === "title" || this.state.mode === "snapped" || this.state.mode === "won") {
           this.start();
         }
       } else if (event.code === "ArrowDown" || event.code === "KeyS") {
@@ -217,8 +218,15 @@ export class Game {
 
     const haul = calculateHaulingForce(this.state);
     const depthRatio = this.state.depth / CONFIG.cableMaxDepth;
-    const level = 1 + Math.floor(this.state.relicRecoveredCount / 2);
+    const level = LEVEL_1.id;
     updateEnvironment(this.state.env, this.state.elapsed, depthRatio, dt, level);
+
+    // Level 1 disables magnetic ore tremors
+    if (!LEVEL_1.tremorsEnabled) {
+      this.state.env.tremorWarning = false;
+      this.state.env.tremorActive = false;
+      this.state.env.tremorIntensity = 0;
+    }
 
     const tensionDelta =
       calculateTensionDelta(this.state) +
@@ -235,16 +243,18 @@ export class Game {
     );
     this.state.capstanAngle += rotationDelta * dt;
 
-    // Indirect barge motion: driven by chain tension + shifting underground currents
+    // Indirect barge motion: Level 1 drives one active heavy barge via chain tension
     const tensionRatio = this.state.tension / CONFIG.snapThreshold;
     const bargeCfg = {
       ...BARGE_CONFIG,
       waterDrag: BARGE_CONFIG.waterDrag * this.state.env.waterDragFactor,
     };
     applyChainForceToBarge(this.state.barges.left, tensionRatio, this.state.hauling, dt, bargeCfg);
-    applyChainForceToBarge(this.state.barges.right, tensionRatio, this.state.hauling, dt, bargeCfg);
     this.state.barges.left.vx += this.state.env.currentForce * 12 * dt;
-    this.state.barges.right.vx += this.state.env.currentForce * 12 * dt;
+    if (LEVEL_1.activeBarges > 1) {
+      applyChainForceToBarge(this.state.barges.right, tensionRatio, this.state.hauling, dt, bargeCfg);
+      this.state.barges.right.vx += this.state.env.currentForce * 12 * dt;
+    }
 
     const collision = evaluateAllCollisions(this.state, dt);
     this.state.lastCollision = collision;
@@ -252,11 +262,11 @@ export class Game {
       this.state.bargeHealth = Math.max(0, this.state.bargeHealth - collision.bargeDamage);
     }
 
-    if (collision.chainBroken || this.state.bargeHealth <= 0) {
-      this.state.mode = "snapped";
+    const outcome = checkLevel1Outcome(this.state, collision);
+    if (outcome.status !== "playing") {
+      this.state.mode = outcome.status === "win" ? "won" : "snapped";
       this.state.hauling = false;
-      const heading = this.state.bargeHealth <= 0 ? "BARGE DESTROYED" : "CABLE SNAPPED";
-      this.showOverlay(heading, `Recovered ${this.state.relicRecoveredCount} relic(s) for ${this.state.score} pts.`, "RETRY");
+      this.showOverlay(outcome.title, outcome.subtitle, outcome.button);
       return;
     }
 
