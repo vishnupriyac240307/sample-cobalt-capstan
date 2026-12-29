@@ -1,4 +1,5 @@
 import { CONFIG } from "./config.js";
+import { drawCapstanMachinery } from "./machinery.js";
 
 export class Renderer {
   constructor(canvas) {
@@ -47,6 +48,7 @@ export class Renderer {
     this.drawBubbles(ctx, w, h, surfaceY, state);
     this.drawWaveLine(ctx, w, surfaceY, state.elapsed);
     this.drawCableAndRelic(ctx, w, h, surfaceY, state);
+    drawCapstanMachinery(ctx, w, surfaceY, state);
     this.drawVesselAndCapstan(ctx, w, surfaceY, state);
     this.drawAtmosphericLighting(ctx, w, h, surfaceY, state);
     this.drawTensionBar(ctx, w, h, state);
