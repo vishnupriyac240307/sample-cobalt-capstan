@@ -5,7 +5,8 @@ import {
   calculateTensionDelta,
   calculateRotationDelta,
 } from "./capstan-physics.js";
-import { applyChainForceToBarge } from "./barge-physics.js";
+import { applyChainForceToBarge, BARGE_CONFIG } from "./barge-physics.js";
+import { updateEnvironment, getEnvironmentTensionBias } from "./hazards.js";
 
 export class Game {
   constructor(renderer, ui) {
@@ -214,7 +215,13 @@ export class Game {
     this.state.easing = this.state.controls.slack && !this.state.hauling;
 
     const haul = calculateHaulingForce(this.state);
-    const tensionDelta = calculateTensionDelta(this.state);
+    const depthRatio = this.state.depth / CONFIG.cableMaxDepth;
+    const level = 1 + Math.floor(this.state.relicRecoveredCount / 2);
+    updateEnvironment(this.state.env, this.state.elapsed, depthRatio, dt, level);
+
+    const tensionDelta =
+      calculateTensionDelta(this.state) +
+      (this.state.hauling ? getEnvironmentTensionBias(this.state.env) : 0);
     const rotationDelta = calculateRotationDelta(this.state);
 
     this.state.depth = Math.max(
@@ -227,10 +234,16 @@ export class Game {
     );
     this.state.capstanAngle += rotationDelta * dt;
 
-    // Indirect barge motion: driven solely by chain tension
+    // Indirect barge motion: driven by chain tension + shifting underground currents
     const tensionRatio = this.state.tension / CONFIG.snapThreshold;
-    applyChainForceToBarge(this.state.barges.left, tensionRatio, this.state.hauling, dt);
-    applyChainForceToBarge(this.state.barges.right, tensionRatio, this.state.hauling, dt);
+    const bargeCfg = {
+      ...BARGE_CONFIG,
+      waterDrag: BARGE_CONFIG.waterDrag * this.state.env.waterDragFactor,
+    };
+    applyChainForceToBarge(this.state.barges.left, tensionRatio, this.state.hauling, dt, bargeCfg);
+    applyChainForceToBarge(this.state.barges.right, tensionRatio, this.state.hauling, dt, bargeCfg);
+    this.state.barges.left.vx += this.state.env.currentForce * 12 * dt;
+    this.state.barges.right.vx += this.state.env.currentForce * 12 * dt;
 
     if (this.state.tension >= CONFIG.snapThreshold) {
       this.state.mode = "snapped";

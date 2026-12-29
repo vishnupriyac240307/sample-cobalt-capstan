@@ -463,6 +463,21 @@ export class Renderer {
     ctx.beginPath();
     ctx.arc(relicX, relicY, 64, 0, Math.PI * 2);
     ctx.fill();
+
+    // Magnetic ore tremor warning indicator (subtle pulse at top of shaft)
+    const env = state.env;
+    if (env && (env.tremorWarning || env.tremorActive)) {
+      ctx.fillStyle = env.tremorActive ? CONFIG.palette.danger : CONFIG.palette.lampAmber;
+      ctx.globalAlpha = 0.65 + 0.35 * Math.sin(state.elapsed * 14);
+      ctx.font = "bold 11px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(
+        env.tremorActive ? "MAGNETIC TREMOR ACTIVE" : "TREMOR WARNING",
+        cx,
+        h - 54
+      );
+      ctx.globalAlpha = 1;
+    }
     ctx.restore();
   }
 

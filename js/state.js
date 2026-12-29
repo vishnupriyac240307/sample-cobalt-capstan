@@ -1,5 +1,6 @@
 import { CONFIG } from "./config.js";
 import { createBargeState } from "./barge-physics.js";
+import { createEnvironmentState } from "./hazards.js";
 
 export function createInitialState() {
   return {
@@ -34,6 +35,7 @@ export function createInitialState() {
       left: createBargeState(-1),
       right: createBargeState(1),
     },
+    env: createEnvironmentState(),
     fps: 0,
   };
 }
