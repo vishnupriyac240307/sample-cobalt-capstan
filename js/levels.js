@@ -59,7 +59,24 @@ export const LEVEL_5 = Object.freeze({
   tensionTrimBonus: 1.45,
 });
 
+export const LEVEL_6 = Object.freeze({
+  id: 6,
+  name: "Cobalt Core Collapse",
+  targetRelics: 13,
+  activeBarges: 2,
+  tremorsEnabled: true,
+  extremeTremors: true,
+  stationaryBumpers: false,
+  twinJunction: true,
+  unstableChains: true,
+  branchingRoutes: true,
+  currentMultiplier: 2.65,
+  wallNormalAngleDeg: 58,
+  tensionTrimBonus: 1.6,
+});
+
 export function getLevelConfig(levelId = 1) {
+  if (levelId === 6) return LEVEL_6;
   if (levelId === 5) return LEVEL_5;
   if (levelId === 4) return LEVEL_4;
   if (levelId === 3) return LEVEL_3;
@@ -67,6 +84,12 @@ export function getLevelConfig(levelId = 1) {
 }
 
 export function getLevelHint(state) {
+  if (state.level === 6) {
+    if (state.env?.tremorActive) {
+      return "CORE COLLAPSE TREMOR! Lock ratchet (R) or emergency release!";
+    }
+    return `Core Collapse (${state.relicRecoveredCount}/${LEVEL_6.targetRelics}) — survive the final haul!`;
+  }
   if (state.level === 5) {
     if (state.env?.tremorActive) {
       return "CHAINWORKS TREMOR! Lock ratchet (R) or ease tension!";
@@ -107,6 +130,28 @@ export function getLevelHint(state) {
 }
 
 export function checkLevelOutcome(state, collision) {
+  if (state.level === 6) {
+    if (collision.chainBroken || state.bargeHealth <= 0) {
+      return {
+        status: "lose",
+        title: state.bargeHealth <= 0 ? "CORE CRUSHED THE BARGES" : "CORE COLLAPSE — CABLE SNAPPED",
+        subtitle: `Extracted ${state.relicRecoveredCount}/${LEVEL_6.targetRelics} relics in Cobalt Core Collapse (${state.score} pts).`,
+        button: "RETRY LEVEL 6",
+      };
+    }
+
+    if (state.relicRecoveredCount >= LEVEL_6.targetRelics) {
+      return {
+        status: "win",
+        title: "COBALT CORE SURVIVED",
+        subtitle: `All 6 levels complete! All ${LEVEL_6.targetRelics} final relics recovered (${state.score} pts).`,
+        button: "PLAY AGAIN",
+      };
+    }
+
+    return { status: "playing" };
+  }
+
   if (state.level === 5) {
     if (collision.chainBroken || state.bargeHealth <= 0) {
       return {
@@ -119,10 +164,10 @@ export function checkLevelOutcome(state, collision) {
 
     if (state.relicRecoveredCount >= LEVEL_5.targetRelics) {
       return {
-        status: "win",
+        status: "win_next",
         title: "CHAINWORKS MASTERED",
-        subtitle: `All ${LEVEL_5.targetRelics} relics hauled through Subterranean Chainworks! (${state.score} pts).`,
-        button: "PLAY AGAIN",
+        subtitle: `Subterranean Chainworks cleared! Ready for Final Level 6: Cobalt Core Collapse.`,
+        button: "NEXT LEVEL",
       };
     }
 
