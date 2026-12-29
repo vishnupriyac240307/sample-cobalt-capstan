@@ -339,6 +339,45 @@ export class Renderer {
       ctx.stroke();
     }
 
+    // Glowing cobalt crystal clusters along both walls
+    const clusters = [
+      { x: edgeW * 0.78, y: surfaceY + waterH * 0.27, dir: 1 },
+      { x: edgeW * 0.86, y: surfaceY + waterH * 0.6, dir: 1 },
+      { x: w - edgeW * 0.84, y: surfaceY + waterH * 0.32, dir: -1 },
+      { x: w - edgeW * 0.88, y: surfaceY + waterH * 0.7, dir: -1 },
+    ];
+
+    for (let i = 0; i < clusters.length; i++) {
+      const c = clusters[i];
+      const glow = ctx.createRadialGradient(c.x, c.y, 2, c.x, c.y, 34);
+      glow.addColorStop(0, `rgba(107, 180, 255, ${0.38 * pulse})`);
+      glow.addColorStop(1, "rgba(30, 144, 255, 0)");
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(c.x, c.y, 34, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.save();
+      ctx.translate(c.x, c.y);
+      ctx.fillStyle = CONFIG.palette.cobaltVein;
+      ctx.strokeStyle = CONFIG.palette.cobaltCore;
+      ctx.lineWidth = 1.2;
+      for (let s = -1; s <= 1; s++) {
+        ctx.save();
+        ctx.rotate(c.dir * (0.45 + s * 0.32));
+        const len = s === 0 ? 18 : 13;
+        ctx.beginPath();
+        ctx.moveTo(-4, 0);
+        ctx.lineTo(0, -len);
+        ctx.lineTo(4, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
     ctx.restore();
   }
 
@@ -407,6 +446,20 @@ export class Renderer {
     ctx.fillStyle = deckGlow;
     ctx.beginPath();
     ctx.arc(cx, surfaceY + 12, 130, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Soft relic depth halo so the active objective stays readable in the abyss
+    const depthRatio = Math.max(0, Math.min(1, state.depth / CONFIG.cableMaxDepth));
+    const maxCableLen = h - surfaceY - 56;
+    const relicY = surfaceY + 28 + depthRatio * Math.max(80, maxCableLen - 28);
+    const sway = Math.sin(state.elapsed * 1.8 + state.relic.swayPhase) * (6 + depthRatio * 12);
+    const relicX = cx + sway;
+    const relicGlow = ctx.createRadialGradient(relicX, relicY, 6, relicX, relicY, 64);
+    relicGlow.addColorStop(0, `hsla(${state.relic.hue}, 82%, 64%, 0.22)`);
+    relicGlow.addColorStop(1, `hsla(${state.relic.hue}, 82%, 64%, 0)`);
+    ctx.fillStyle = relicGlow;
+    ctx.beginPath();
+    ctx.arc(relicX, relicY, 64, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
   }
