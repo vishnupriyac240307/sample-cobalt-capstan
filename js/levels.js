@@ -17,11 +17,34 @@ export const LEVEL_2 = Object.freeze({
   tensionTrimBonus: 1.15,
 });
 
+export const LEVEL_3 = Object.freeze({
+  id: 3,
+  name: "Twin Capstan Junction",
+  targetRelics: 7,
+  activeBarges: 2,
+  tremorsEnabled: false,
+  stationaryBumpers: false,
+  twinJunction: true,
+  currentMultiplier: 1.85,
+  wallNormalAngleDeg: 44,
+  tensionTrimBonus: 1.25,
+});
+
 export function getLevelConfig(levelId = 1) {
+  if (levelId === 3) return LEVEL_3;
   return levelId === 2 ? LEVEL_2 : LEVEL_1;
 }
 
 export function getLevelHint(state) {
+  if (state.level === 3) {
+    if (Math.abs(state.capstanTrim) > 0.25) {
+      return "Sync twin capstan nodes (A/D) to survive complex rebounds!";
+    }
+    if (state.tension > 70) {
+      return "Heavy junction load! Engage ratchet (R) or hold B to assist";
+    }
+    return `Twin Junction (${state.relicRecoveredCount}/${LEVEL_3.targetRelics}) — coordinate both barges`;
+  }
   if (state.level === 2) {
     if (Math.abs(state.capstanTrim) > 0.35) {
       return "Balance capstan trim (A/D or wheel) to steady both barges!";
@@ -35,6 +58,28 @@ export function getLevelHint(state) {
 }
 
 export function checkLevelOutcome(state, collision) {
+  if (state.level === 3) {
+    if (collision.chainBroken || state.bargeHealth <= 0) {
+      return {
+        status: "lose",
+        title: state.bargeHealth <= 0 ? "TWIN BARGES LOST" : "JUNCTION FAILURE — CABLE SNAPPED",
+        subtitle: `Extracted ${state.relicRecoveredCount}/${LEVEL_3.targetRelics} relics at Twin Capstan Junction (${state.score} pts).`,
+        button: "RETRY LEVEL 3",
+      };
+    }
+
+    if (state.relicRecoveredCount >= LEVEL_3.targetRelics) {
+      return {
+        status: "win",
+        title: "JUNCTION MASTERED",
+        subtitle: `Twin Capstan Junction cleared! All ${LEVEL_3.targetRelics} relics recovered (${state.score} pts).`,
+        button: "PLAY AGAIN",
+      };
+    }
+
+    return { status: "playing" };
+  }
+
   if (state.level === 2) {
     if (collision.chainBroken || state.bargeHealth <= 0) {
       return {
@@ -47,10 +92,10 @@ export function checkLevelOutcome(state, collision) {
 
     if (state.relicRecoveredCount >= LEVEL_2.targetRelics) {
       return {
-        status: "win",
+        status: "win_next",
         title: "PASSAGE CLEARED",
-        subtitle: `Shifting Current Passage complete! All ${LEVEL_2.targetRelics} relics hauled (${state.score} pts).`,
-        button: "PLAY AGAIN",
+        subtitle: `Shifting Current Passage complete! Ready for Level 3: Twin Capstan Junction.`,
+        button: "NEXT LEVEL",
       };
     }
 

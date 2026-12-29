@@ -117,7 +117,12 @@ export class Game {
   }
 
   start() {
-    const nextLevel = this.state.mode === "won_next" ? 2 : this.state.mode === "won" ? 1 : this.state.level || 1;
+    const nextLevel =
+      this.state.mode === "won_next"
+        ? Math.min(3, (this.state.level || 1) + 1)
+        : this.state.mode === "won"
+        ? 1
+        : this.state.level || 1;
     resetRunState(this.state);
     this.state.level = nextLevel;
     this.ui.overlay.classList.remove("visible");
