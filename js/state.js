@@ -16,6 +16,8 @@ export function createInitialState() {
     ratchetLocked: false,
     bargeAssist: false,
     bargeEnergy: 100,
+    bargeHealth: 100,
+    lastCollision: null,
     controls: {
       left: false,
       right: false,
@@ -98,6 +100,8 @@ export function resetRunState(state) {
   state.ratchetLocked = false;
   state.bargeAssist = false;
   state.bargeEnergy = 100;
+  state.bargeHealth = 100;
+  state.lastCollision = null;
   state.controls = { left: false, right: false, slack: false };
   state.relicRecoveredCount = 0;
   state.relic = spawnRelic(0);

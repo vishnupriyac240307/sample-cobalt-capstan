@@ -7,6 +7,7 @@ import {
 } from "./capstan-physics.js";
 import { applyChainForceToBarge, BARGE_CONFIG } from "./barge-physics.js";
 import { updateEnvironment, getEnvironmentTensionBias } from "./hazards.js";
+import { evaluateAllCollisions } from "./collisions.js";
 
 export class Game {
   constructor(renderer, ui) {
@@ -245,10 +246,17 @@ export class Game {
     this.state.barges.left.vx += this.state.env.currentForce * 12 * dt;
     this.state.barges.right.vx += this.state.env.currentForce * 12 * dt;
 
-    if (this.state.tension >= CONFIG.snapThreshold) {
+    const collision = evaluateAllCollisions(this.state, dt);
+    this.state.lastCollision = collision;
+    if (collision.bargeDamage > 0) {
+      this.state.bargeHealth = Math.max(0, this.state.bargeHealth - collision.bargeDamage);
+    }
+
+    if (collision.chainBroken || this.state.bargeHealth <= 0) {
       this.state.mode = "snapped";
       this.state.hauling = false;
-      this.showOverlay("CABLE SNAPPED", `Recovered ${this.state.relicRecoveredCount} relic(s) for ${this.state.score} pts.`, "RETRY");
+      const heading = this.state.bargeHealth <= 0 ? "BARGE DESTROYED" : "CABLE SNAPPED";
+      this.showOverlay(heading, `Recovered ${this.state.relicRecoveredCount} relic(s) for ${this.state.score} pts.`, "RETRY");
       return;
     }
 
