@@ -30,12 +30,36 @@ export const LEVEL_3 = Object.freeze({
   tensionTrimBonus: 1.25,
 });
 
+export const LEVEL_4 = Object.freeze({
+  id: 4,
+  name: "Magnetic Ore Inferno",
+  targetRelics: 9,
+  activeBarges: 2,
+  tremorsEnabled: true,
+  stationaryBumpers: false,
+  twinJunction: true,
+  unstableChains: true,
+  currentMultiplier: 2.15,
+  wallNormalAngleDeg: 50,
+  tensionTrimBonus: 1.35,
+});
+
 export function getLevelConfig(levelId = 1) {
+  if (levelId === 4) return LEVEL_4;
   if (levelId === 3) return LEVEL_3;
   return levelId === 2 ? LEVEL_2 : LEVEL_1;
 }
 
 export function getLevelHint(state) {
+  if (state.level === 4) {
+    if (state.env?.tremorActive) {
+      return "MAGNETIC TREMOR! Release Space or lock ratchet (R) immediately!";
+    }
+    if (state.env?.tremorWarning) {
+      return "Tremor incoming — ease chain tension below 70%!";
+    }
+    return `Inferno (${state.relicRecoveredCount}/${LEVEL_4.targetRelics}) — master tremors, trim & twin barges`;
+  }
   if (state.level === 3) {
     if (Math.abs(state.capstanTrim) > 0.25) {
       return "Sync twin capstan nodes (A/D) to survive complex rebounds!";
@@ -58,6 +82,28 @@ export function getLevelHint(state) {
 }
 
 export function checkLevelOutcome(state, collision) {
+  if (state.level === 4) {
+    if (collision.chainBroken || state.bargeHealth <= 0) {
+      return {
+        status: "lose",
+        title: state.bargeHealth <= 0 ? "BARGES SHATTERED" : "INFERNO CLAIMED THE RIG",
+        subtitle: `Extracted ${state.relicRecoveredCount}/${LEVEL_4.targetRelics} relics in Magnetic Ore Inferno (${state.score} pts).`,
+        button: "RETRY LEVEL 4",
+      };
+    }
+
+    if (state.relicRecoveredCount >= LEVEL_4.targetRelics) {
+      return {
+        status: "win",
+        title: "INFERNO CONQUERED",
+        subtitle: `Campaign complete! All ${LEVEL_4.targetRelics} relics recovered in Magnetic Ore Inferno (${state.score} pts).`,
+        button: "PLAY AGAIN",
+      };
+    }
+
+    return { status: "playing" };
+  }
+
   if (state.level === 3) {
     if (collision.chainBroken || state.bargeHealth <= 0) {
       return {
@@ -70,10 +116,10 @@ export function checkLevelOutcome(state, collision) {
 
     if (state.relicRecoveredCount >= LEVEL_3.targetRelics) {
       return {
-        status: "win",
+        status: "win_next",
         title: "JUNCTION MASTERED",
-        subtitle: `Twin Capstan Junction cleared! All ${LEVEL_3.targetRelics} relics recovered (${state.score} pts).`,
-        button: "PLAY AGAIN",
+        subtitle: `Twin Capstan Junction cleared! Ready for Final Level 4: Magnetic Ore Inferno.`,
+        button: "NEXT LEVEL",
       };
     }
 

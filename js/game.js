@@ -119,7 +119,7 @@ export class Game {
   start() {
     const nextLevel =
       this.state.mode === "won_next"
-        ? Math.min(3, (this.state.level || 1) + 1)
+        ? Math.min(4, (this.state.level || 1) + 1)
         : this.state.mode === "won"
         ? 1
         : this.state.level || 1;
