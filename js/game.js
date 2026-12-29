@@ -5,6 +5,7 @@ import {
   calculateTensionDelta,
   calculateRotationDelta,
 } from "./capstan-physics.js";
+import { applyChainForceToBarge } from "./barge-physics.js";
 
 export class Game {
   constructor(renderer, ui) {
@@ -225,6 +226,11 @@ export class Game {
       Math.min(CONFIG.snapThreshold, this.state.tension + tensionDelta * dt)
     );
     this.state.capstanAngle += rotationDelta * dt;
+
+    // Indirect barge motion: driven solely by chain tension
+    const tensionRatio = this.state.tension / CONFIG.snapThreshold;
+    applyChainForceToBarge(this.state.barges.left, tensionRatio, this.state.hauling, dt);
+    applyChainForceToBarge(this.state.barges.right, tensionRatio, this.state.hauling, dt);
 
     if (this.state.tension >= CONFIG.snapThreshold) {
       this.state.mode = "snapped";

@@ -1,4 +1,5 @@
 import { CONFIG } from "./config.js";
+import { createBargeState } from "./barge-physics.js";
 
 export function createInitialState() {
   return {
@@ -29,6 +30,10 @@ export function createInitialState() {
     bubbles: createBubbles(CONFIG.bubbleCount),
     currents: createCurrents(CONFIG.currentCount),
     cobaltSparks: createCobaltSparks(CONFIG.cobaltSparkCount),
+    barges: {
+      left: createBargeState(-1),
+      right: createBargeState(1),
+    },
     fps: 0,
   };
 }

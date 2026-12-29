@@ -223,17 +223,22 @@ export function drawCapstanMachinery(ctx, w, surfaceY, state) {
   const spread = Math.min(185, Math.max(105, w * 0.19));
   const nodeOffset = Math.min(64, Math.max(46, w * 0.055));
 
-  // Flanking heavy barges (responsive spacing)
+  // Flanking heavy barges (responsive spacing + indirect chain rebound offset)
   if (w >= 460) {
-    drawBarge(ctx, cx - spread, deckY + bob + 4, 88, 22, -1);
-    drawBarge(ctx, cx + spread, deckY + bob + 4, 88, 22, 1);
+    const leftOffset = state.barges?.left?.offsetX ?? 0;
+    const rightOffset = state.barges?.right?.offsetX ?? 0;
+    const leftX = cx - spread + leftOffset * 0.28;
+    const rightX = cx + spread + rightOffset * 0.28;
+
+    drawBarge(ctx, leftX, deckY + bob + 4, 88, 22, -1);
+    drawBarge(ctx, rightX, deckY + bob + 4, 88, 22, 1);
 
     // Anchor chains linking barges to main hull capstan nodes
     drawAnchorChain(
       ctx,
       cx - nodeOffset,
       deckY + bob - 14,
-      cx - spread + 24,
+      leftX + 24,
       deckY + bob + 2,
       mech,
       state.elapsed
@@ -242,7 +247,7 @@ export function drawCapstanMachinery(ctx, w, surfaceY, state) {
       ctx,
       cx + nodeOffset,
       deckY + bob - 14,
-      cx + spread - 24,
+      rightX - 24,
       deckY + bob + 2,
       mech,
       state.elapsed
