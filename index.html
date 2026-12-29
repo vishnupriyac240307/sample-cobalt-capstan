@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cobalt Capstan</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="game-shell">
+    <canvas id="game-canvas" aria-label="Cobalt Capstan game canvas"></canvas>
+
+    <header id="hud" aria-live="polite">
+      <div class="hud-group">
+        <span class="hud-label">SCORE</span>
+        <span id="hud-score" class="hud-value">0</span>
+      </div>
+      <div class="hud-group">
+        <span class="hud-label">TENSION</span>
+        <span id="hud-tension" class="hud-value">0%</span>
+      </div>
+      <div class="hud-group">
+        <span class="hud-label">DEPTH</span>
+        <span id="hud-depth" class="hud-value">0m</span>
+      </div>
+      <div class="hud-group">
+        <span class="hud-label">FPS</span>
+        <span id="hud-fps" class="hud-value">--</span>
+      </div>
+    </header>
+
+    <div id="overlay" class="overlay visible">
+      <div class="overlay-card">
+        <p class="eyebrow">MARITIME ARCADE</p>
+        <h1>COBALT CAPSTAN</h1>
+        <p class="subtitle">
+          Turn the capstan to haul sunken relics from the abyss before the cable snaps.
+        </p>
+        <button id="start-btn" type="button">PLAY</button>
+        <p class="controls-hint">
+          Hold <kbd>Space</kbd> / <kbd>↑</kbd> / <kbd>W</kbd> or Mouse/Touch to haul &nbsp;·&nbsp; Release to ease tension &nbsp;·&nbsp; <kbd>P</kbd> Pause
+        </p>
+      </div>
+    </div>
+
+    <div id="pause-banner" class="pause-banner hidden">
+      <span>PAUSED</span>
+      <small>Press P to resume</small>
+    </div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
