@@ -1,5 +1,10 @@
 import { CONFIG } from "./config.js";
 import { createInitialState, resetRunState, spawnRelic } from "./state.js";
+import {
+  calculateHaulingForce,
+  calculateTensionDelta,
+  calculateRotationDelta,
+} from "./capstan-physics.js";
 
 export class Game {
   constructor(renderer, ui) {
@@ -205,36 +210,21 @@ export class Game {
       this.state.bargeEnergy = Math.min(100, this.state.bargeEnergy + dt * 20);
     }
 
-    const haulMultiplier = assistActive ? 1.55 : 1.0;
-    const tensionMultiplier = assistActive ? 0.78 : 1.0;
     this.state.easing = this.state.controls.slack && !this.state.hauling;
 
-    if (this.state.hauling) {
-      this.state.depth = Math.max(
-        0,
-        this.state.depth - ((CONFIG.haulSpeed * haulMultiplier) / weight) * dt
-      );
-      this.state.tension = Math.min(
-        CONFIG.snapThreshold,
-        this.state.tension + CONFIG.tensionGainRate * weight * tensionMultiplier * dt
-      );
-      this.state.capstanAngle += dt * (4.4 * haulMultiplier);
-    } else if (this.state.ratchetLocked) {
-      // Ratchet brake prevents sinking and slowly eases tension
-      this.state.tension = Math.max(0, this.state.tension - CONFIG.tensionDecayRate * 0.45 * dt);
-    } else {
-      const sinkFactor = this.state.easing ? 1.45 : 1.0;
-      const decayFactor = this.state.easing ? 1.65 : 1.0;
-      this.state.depth = Math.min(
-        CONFIG.cableMaxDepth,
-        this.state.depth + CONFIG.sinkSpeed * weight * sinkFactor * dt
-      );
-      this.state.tension = Math.max(
-        0,
-        this.state.tension - CONFIG.tensionDecayRate * decayFactor * dt
-      );
-      this.state.capstanAngle -= dt * (0.6 * sinkFactor);
-    }
+    const haul = calculateHaulingForce(this.state);
+    const tensionDelta = calculateTensionDelta(this.state);
+    const rotationDelta = calculateRotationDelta(this.state);
+
+    this.state.depth = Math.max(
+      0,
+      Math.min(CONFIG.cableMaxDepth, this.state.depth + haul.netDepthDeltaPerSec * dt)
+    );
+    this.state.tension = Math.max(
+      0,
+      Math.min(CONFIG.snapThreshold, this.state.tension + tensionDelta * dt)
+    );
+    this.state.capstanAngle += rotationDelta * dt;
 
     if (this.state.tension >= CONFIG.snapThreshold) {
       this.state.mode = "snapped";
