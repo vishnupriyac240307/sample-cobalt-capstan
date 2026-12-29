@@ -9,12 +9,14 @@ import { applyChainForceToBarge, BARGE_CONFIG } from "./barge-physics.js";
 import { updateEnvironment, getEnvironmentTensionBias } from "./hazards.js";
 import { evaluateAllCollisions } from "./collisions.js";
 import { getLevelConfig, checkLevelOutcome } from "./levels.js";
+import { loadProgress, saveProgress, isLevelUnlocked, completeLevel } from "./progress.js";
 
 export class Game {
   constructor(renderer, ui) {
     this.renderer = renderer;
     this.ui = ui;
     this.state = createInitialState();
+    this.progress = loadProgress();
     this.rafId = null;
     this.lastTime = 0;
     this.fpsAccum = 0;
@@ -114,19 +116,49 @@ export class Game {
     );
 
     this.ui.startBtn.addEventListener("click", () => this.start());
+
+    const levelButtons = document.querySelectorAll(".level-btn");
+    levelButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const lvl = Number(btn.dataset.level);
+        if (isLevelUnlocked(this.progress, lvl)) {
+          this.state.level = lvl;
+          this.start(lvl);
+        }
+      });
+    });
+    this.refreshLevelButtons();
   }
 
-  start() {
-    const nextLevel =
-      this.state.mode === "won_next"
+  refreshLevelButtons() {
+    const buttons = document.querySelectorAll(".level-btn");
+    buttons.forEach((btn) => {
+      const lvl = Number(btn.dataset.level);
+      const unlocked = isLevelUnlocked(this.progress, lvl);
+      btn.disabled = !unlocked;
+      btn.classList.toggle("active", this.state.level === lvl);
+      btn.classList.toggle("completed", Boolean(this.progress.completed[lvl]));
+    });
+  }
+
+  start(forcedLevel = null) {
+    let nextLevel =
+      forcedLevel ??
+      (this.state.mode === "won_next"
         ? Math.min(4, (this.state.level || 1) + 1)
         : this.state.mode === "won"
         ? 1
-        : this.state.level || 1;
+        : this.state.level || 1);
+
+    if (!isLevelUnlocked(this.progress, nextLevel)) {
+      nextLevel = this.progress.unlockedMax || 1;
+    }
+
     resetRunState(this.state);
     this.state.level = nextLevel;
     this.ui.overlay.classList.remove("visible");
     this.ui.pauseBanner.classList.add("hidden");
+    this.refreshLevelButtons();
     this.syncUI();
   }
 
@@ -279,6 +311,11 @@ export class Game {
 
     const outcome = checkLevelOutcome(this.state, collision);
     if (outcome.status !== "playing") {
+      if (outcome.status === "win" || outcome.status === "win_next") {
+        this.progress = completeLevel(this.progress, this.state.level, this.state.score);
+        saveProgress(this.progress);
+        this.refreshLevelButtons();
+      }
       this.state.mode =
         outcome.status === "win_next"
           ? "won_next"
