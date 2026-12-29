@@ -4,7 +4,8 @@ import { createEnvironmentState } from "./hazards.js";
 
 export function createInitialState() {
   return {
-    mode: "title", // "title" | "playing" | "paused" | "snapped"
+    mode: "title", // "title" | "playing" | "paused" | "snapped" | "won" | "won_next"
+    level: 1,
     elapsed: 0,
     score: 0,
     depth: 65,

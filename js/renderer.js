@@ -1,6 +1,6 @@
 import { CONFIG } from "./config.js";
 import { drawCapstanMachinery } from "./machinery.js";
-import { getLevel1Hint } from "./level1.js";
+import { getLevelHint } from "./levels.js";
 
 export class Renderer {
   constructor(canvas) {
@@ -482,7 +482,7 @@ export class Renderer {
       ctx.fillStyle = "rgba(217, 238, 255, 0.72)";
       ctx.font = "500 11px system-ui, sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText(getLevel1Hint(state), cx, h - 52);
+      ctx.fillText(getLevelHint(state), cx, h - 52);
     }
     ctx.restore();
   }

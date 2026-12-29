@@ -8,7 +8,7 @@ import {
 import { applyChainForceToBarge, BARGE_CONFIG } from "./barge-physics.js";
 import { updateEnvironment, getEnvironmentTensionBias } from "./hazards.js";
 import { evaluateAllCollisions } from "./collisions.js";
-import { LEVEL_1, checkLevel1Outcome } from "./level1.js";
+import { getLevelConfig, checkLevelOutcome } from "./levels.js";
 
 export class Game {
   constructor(renderer, ui) {
@@ -37,7 +37,7 @@ export class Game {
         event.preventDefault();
         if (this.state.mode === "playing") {
           this.state.hauling = true;
-        } else if (this.state.mode === "title" || this.state.mode === "snapped" || this.state.mode === "won") {
+        } else if (this.state.mode === "title" || this.state.mode === "snapped" || this.state.mode === "won" || this.state.mode === "won_next") {
           this.start();
         }
       } else if (event.code === "ArrowDown" || event.code === "KeyS") {
@@ -117,7 +117,9 @@ export class Game {
   }
 
   start() {
+    const nextLevel = this.state.mode === "won_next" ? 2 : this.state.mode === "won" ? 1 : this.state.level || 1;
     resetRunState(this.state);
+    this.state.level = nextLevel;
     this.ui.overlay.classList.remove("visible");
     this.ui.pauseBanner.classList.add("hidden");
     this.syncUI();
@@ -216,13 +218,19 @@ export class Game {
 
     this.state.easing = this.state.controls.slack && !this.state.hauling;
 
+    const lvl = getLevelConfig(this.state.level);
     const haul = calculateHaulingForce(this.state);
     const depthRatio = this.state.depth / CONFIG.cableMaxDepth;
-    const level = LEVEL_1.id;
-    updateEnvironment(this.state.env, this.state.elapsed, depthRatio, dt, level);
+    updateEnvironment(this.state.env, this.state.elapsed, depthRatio, dt, lvl.id);
 
-    // Level 1 disables magnetic ore tremors
-    if (!LEVEL_1.tremorsEnabled) {
+    if (lvl.currentMultiplier) {
+      this.state.env.currentForce = Math.max(
+        -1,
+        Math.min(1, this.state.env.currentForce * lvl.currentMultiplier)
+      );
+    }
+
+    if (!lvl.tremorsEnabled) {
       this.state.env.tremorWarning = false;
       this.state.env.tremorActive = false;
       this.state.env.tremorIntensity = 0;
@@ -243,17 +251,19 @@ export class Game {
     );
     this.state.capstanAngle += rotationDelta * dt;
 
-    // Indirect barge motion: Level 1 drives one active heavy barge via chain tension
+    // Indirect barge motion: driven by chain tension + shifting currents
     const tensionRatio = this.state.tension / CONFIG.snapThreshold;
     const bargeCfg = {
       ...BARGE_CONFIG,
       waterDrag: BARGE_CONFIG.waterDrag * this.state.env.waterDragFactor,
+      wallNormalAngleDeg: lvl.wallNormalAngleDeg ?? BARGE_CONFIG.wallNormalAngleDeg,
     };
+    const currentPush = lvl.currentMultiplier ? 12 * lvl.currentMultiplier : 12;
     applyChainForceToBarge(this.state.barges.left, tensionRatio, this.state.hauling, dt, bargeCfg);
-    this.state.barges.left.vx += this.state.env.currentForce * 12 * dt;
-    if (LEVEL_1.activeBarges > 1) {
+    this.state.barges.left.vx += this.state.env.currentForce * currentPush * dt;
+    if (lvl.activeBarges > 1) {
       applyChainForceToBarge(this.state.barges.right, tensionRatio, this.state.hauling, dt, bargeCfg);
-      this.state.barges.right.vx += this.state.env.currentForce * 12 * dt;
+      this.state.barges.right.vx += this.state.env.currentForce * currentPush * dt;
     }
 
     const collision = evaluateAllCollisions(this.state, dt);
@@ -262,9 +272,14 @@ export class Game {
       this.state.bargeHealth = Math.max(0, this.state.bargeHealth - collision.bargeDamage);
     }
 
-    const outcome = checkLevel1Outcome(this.state, collision);
+    const outcome = checkLevelOutcome(this.state, collision);
     if (outcome.status !== "playing") {
-      this.state.mode = outcome.status === "win" ? "won" : "snapped";
+      this.state.mode =
+        outcome.status === "win_next"
+          ? "won_next"
+          : outcome.status === "win"
+          ? "won"
+          : "snapped";
       this.state.hauling = false;
       this.showOverlay(outcome.title, outcome.subtitle, outcome.button);
       return;
