@@ -20,12 +20,39 @@ export class Game {
     window.addEventListener("resize", () => this.renderer.resize());
 
     window.addEventListener("keydown", (event) => {
+      if (event.repeat && (event.code === "KeyP" || event.code === "KeyR")) {
+        return;
+      }
+
       if (event.code === "Space" || event.code === "ArrowUp" || event.code === "KeyW") {
         event.preventDefault();
         if (this.state.mode === "playing") {
           this.state.hauling = true;
         } else if (this.state.mode === "title" || this.state.mode === "snapped") {
           this.start();
+        }
+      } else if (event.code === "ArrowDown" || event.code === "KeyS") {
+        event.preventDefault();
+        if (this.state.mode === "playing") {
+          this.state.controls.slack = true;
+        }
+      } else if (event.code === "ArrowLeft" || event.code === "KeyA" || event.code === "KeyQ") {
+        event.preventDefault();
+        if (this.state.mode === "playing") {
+          this.state.controls.left = true;
+        }
+      } else if (event.code === "ArrowRight" || event.code === "KeyD" || event.code === "KeyE") {
+        event.preventDefault();
+        if (this.state.mode === "playing") {
+          this.state.controls.right = true;
+        }
+      } else if (event.code === "KeyR") {
+        if (this.state.mode === "playing") {
+          this.state.ratchetLocked = !this.state.ratchetLocked;
+        }
+      } else if (event.code === "KeyB" || event.code === "ShiftLeft" || event.code === "ShiftRight") {
+        if (this.state.mode === "playing") {
+          this.state.bargeAssist = true;
         }
       } else if (event.code === "KeyP") {
         this.togglePause();
@@ -35,6 +62,14 @@ export class Game {
     window.addEventListener("keyup", (event) => {
       if (event.code === "Space" || event.code === "ArrowUp" || event.code === "KeyW") {
         this.state.hauling = false;
+      } else if (event.code === "ArrowDown" || event.code === "KeyS") {
+        this.state.controls.slack = false;
+      } else if (event.code === "ArrowLeft" || event.code === "KeyA" || event.code === "KeyQ") {
+        this.state.controls.left = false;
+      } else if (event.code === "ArrowRight" || event.code === "KeyD" || event.code === "KeyE") {
+        this.state.controls.right = false;
+      } else if (event.code === "KeyB" || event.code === "ShiftLeft" || event.code === "ShiftRight") {
+        this.state.bargeAssist = false;
       }
     });
 
@@ -45,9 +80,29 @@ export class Game {
       }
     };
 
-    canvas.addEventListener("pointerdown", () => setHaul(true));
+    canvas.addEventListener("pointerdown", (event) => {
+      if (this.state.mode !== "playing") return;
+      if (event.button === 2) {
+        this.state.ratchetLocked = !this.state.ratchetLocked;
+      } else {
+        setHaul(true);
+      }
+    });
+    canvas.addEventListener("contextmenu", (event) => event.preventDefault());
     window.addEventListener("pointerup", () => setHaul(false));
     window.addEventListener("pointercancel", () => setHaul(false));
+
+    // Wheel adjusts capstan trim with safe mechanical limits
+    canvas.addEventListener(
+      "wheel",
+      (event) => {
+        if (this.state.mode !== "playing") return;
+        event.preventDefault();
+        const delta = Math.sign(event.deltaY) * 0.14;
+        this.state.capstanTrim = Math.max(-1, Math.min(1, this.state.capstanTrim + delta));
+      },
+      { passive: false }
+    );
 
     this.ui.startBtn.addEventListener("click", () => this.start());
   }
@@ -134,20 +189,51 @@ export class Game {
     }
 
     const weight = this.state.relic.weight;
+
+    // Independent capstan rotation trim with safe [-1, 1] restriction
+    if (this.state.controls.left && !this.state.controls.right) {
+      this.state.capstanTrim = Math.max(-1, this.state.capstanTrim - dt * 1.8);
+    } else if (this.state.controls.right && !this.state.controls.left) {
+      this.state.capstanTrim = Math.min(1, this.state.capstanTrim + dt * 1.8);
+    }
+
+    // Barge assist energy management
+    const assistActive = this.state.bargeAssist && this.state.bargeEnergy > 0 && this.state.hauling;
+    if (assistActive) {
+      this.state.bargeEnergy = Math.max(0, this.state.bargeEnergy - dt * 36);
+    } else {
+      this.state.bargeEnergy = Math.min(100, this.state.bargeEnergy + dt * 20);
+    }
+
+    const haulMultiplier = assistActive ? 1.55 : 1.0;
+    const tensionMultiplier = assistActive ? 0.78 : 1.0;
+    this.state.easing = this.state.controls.slack && !this.state.hauling;
+
     if (this.state.hauling) {
-      this.state.depth = Math.max(0, this.state.depth - (CONFIG.haulSpeed / weight) * dt);
+      this.state.depth = Math.max(
+        0,
+        this.state.depth - ((CONFIG.haulSpeed * haulMultiplier) / weight) * dt
+      );
       this.state.tension = Math.min(
         CONFIG.snapThreshold,
-        this.state.tension + CONFIG.tensionGainRate * weight * dt
+        this.state.tension + CONFIG.tensionGainRate * weight * tensionMultiplier * dt
       );
-      this.state.capstanAngle += dt * 4.4;
+      this.state.capstanAngle += dt * (4.4 * haulMultiplier);
+    } else if (this.state.ratchetLocked) {
+      // Ratchet brake prevents sinking and slowly eases tension
+      this.state.tension = Math.max(0, this.state.tension - CONFIG.tensionDecayRate * 0.45 * dt);
     } else {
+      const sinkFactor = this.state.easing ? 1.45 : 1.0;
+      const decayFactor = this.state.easing ? 1.65 : 1.0;
       this.state.depth = Math.min(
         CONFIG.cableMaxDepth,
-        this.state.depth + CONFIG.sinkSpeed * weight * dt
+        this.state.depth + CONFIG.sinkSpeed * weight * sinkFactor * dt
       );
-      this.state.tension = Math.max(0, this.state.tension - CONFIG.tensionDecayRate * dt);
-      this.state.capstanAngle -= dt * 0.6;
+      this.state.tension = Math.max(
+        0,
+        this.state.tension - CONFIG.tensionDecayRate * decayFactor * dt
+      );
+      this.state.capstanAngle -= dt * (0.6 * sinkFactor);
     }
 
     if (this.state.tension >= CONFIG.snapThreshold) {

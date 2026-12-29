@@ -8,7 +8,17 @@ export function createInitialState() {
     depth: 65,
     tension: 0,
     capstanAngle: 0,
+    capstanTrim: 0, // -1 (left) to +1 (right)
     hauling: false,
+    easing: false,
+    ratchetLocked: false,
+    bargeAssist: false,
+    bargeEnergy: 100,
+    controls: {
+      left: false,
+      right: false,
+      slack: false,
+    },
     relicRecoveredCount: 0,
     relic: {
       weight: 1.0,
@@ -75,7 +85,13 @@ export function resetRunState(state) {
   state.score = 0;
   state.depth = 70;
   state.tension = 0;
+  state.capstanTrim = 0;
   state.hauling = false;
+  state.easing = false;
+  state.ratchetLocked = false;
+  state.bargeAssist = false;
+  state.bargeEnergy = 100;
+  state.controls = { left: false, right: false, slack: false };
   state.relicRecoveredCount = 0;
   state.relic = spawnRelic(0);
 }

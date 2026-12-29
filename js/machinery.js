@@ -255,9 +255,27 @@ export function drawCapstanMachinery(ctx, w, surfaceY, state) {
   drawAngledBumperWall(ctx, cx + 102, deckY + 26, bumperW, 38, -1);
 
   // Two rotating cobalt alloy capstan nodes + ratchet wheels
-  drawRatchetWheel(ctx, cx - nodeOffset - 18, deckY + bob - 18, 14, state.capstanAngle * 1.4, mech);
-  drawRatchetWheel(ctx, cx + nodeOffset + 18, deckY + bob - 18, 14, -state.capstanAngle * 1.4, mech);
+  const trimAngle = (state.capstanTrim || 0) * 1.1;
+  drawRatchetWheel(ctx, cx - nodeOffset - 18, deckY + bob - 18, 14, state.capstanAngle * 1.4 + trimAngle, mech);
+  drawRatchetWheel(ctx, cx + nodeOffset + 18, deckY + bob - 18, 14, -state.capstanAngle * 1.4 + trimAngle, mech);
 
-  drawCapstanNode(ctx, cx - nodeOffset, deckY + bob - 22, 20, state.capstanAngle, mech);
-  drawCapstanNode(ctx, cx + nodeOffset, deckY + bob - 22, 20, -state.capstanAngle, mech);
+  drawCapstanNode(ctx, cx - nodeOffset, deckY + bob - 22, 20, state.capstanAngle + trimAngle, mech);
+  drawCapstanNode(ctx, cx + nodeOffset, deckY + bob - 22, 20, -state.capstanAngle + trimAngle, mech);
+
+  // Ratchet lock indicator badge below central deck
+  if (state.ratchetLocked) {
+    ctx.save();
+    ctx.fillStyle = CONFIG.palette.brass;
+    ctx.font = "bold 10px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("RATCHET LOCKED", cx, deckY + bob + 42);
+    ctx.restore();
+  } else if (state.bargeAssist && state.hauling && state.bargeEnergy > 0) {
+    ctx.save();
+    ctx.fillStyle = CONFIG.palette.cobaltCore;
+    ctx.font = "bold 10px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("BARGE ASSIST", cx, deckY + bob + 42);
+    ctx.restore();
+  }
 }
