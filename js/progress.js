@@ -1,5 +1,5 @@
 const STORAGE_KEY = "cobalt_capstan_progress_v1";
-export const MAX_LEVEL = 4;
+export const MAX_LEVEL = 5;
 
 export function createDefaultProgress() {
   return {

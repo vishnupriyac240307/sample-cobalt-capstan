@@ -145,7 +145,7 @@ export class Game {
     let nextLevel =
       forcedLevel ??
       (this.state.mode === "won_next"
-        ? Math.min(4, (this.state.level || 1) + 1)
+        ? Math.min(5, (this.state.level || 1) + 1)
         : this.state.mode === "won"
         ? 1
         : this.state.level || 1);

@@ -44,13 +44,38 @@ export const LEVEL_4 = Object.freeze({
   tensionTrimBonus: 1.35,
 });
 
+export const LEVEL_5 = Object.freeze({
+  id: 5,
+  name: "Subterranean Chainworks",
+  targetRelics: 11,
+  activeBarges: 2,
+  tremorsEnabled: true,
+  stationaryBumpers: false,
+  twinJunction: true,
+  unstableChains: true,
+  branchingRoutes: true,
+  currentMultiplier: 2.35,
+  wallNormalAngleDeg: 54,
+  tensionTrimBonus: 1.45,
+});
+
 export function getLevelConfig(levelId = 1) {
+  if (levelId === 5) return LEVEL_5;
   if (levelId === 4) return LEVEL_4;
   if (levelId === 3) return LEVEL_3;
   return levelId === 2 ? LEVEL_2 : LEVEL_1;
 }
 
 export function getLevelHint(state) {
+  if (state.level === 5) {
+    if (state.env?.tremorActive) {
+      return "CHAINWORKS TREMOR! Lock ratchet (R) or ease tension!";
+    }
+    if (Math.abs(state.capstanTrim) > 0.2) {
+      return "Sync interconnected arrays (A/D) across branching routes!";
+    }
+    return `Chainworks (${state.relicRecoveredCount}/${LEVEL_5.targetRelics}) — master arrays & currents`;
+  }
   if (state.level === 4) {
     if (state.env?.tremorActive) {
       return "MAGNETIC TREMOR! Release Space or lock ratchet (R) immediately!";
@@ -82,6 +107,28 @@ export function getLevelHint(state) {
 }
 
 export function checkLevelOutcome(state, collision) {
+  if (state.level === 5) {
+    if (collision.chainBroken || state.bargeHealth <= 0) {
+      return {
+        status: "lose",
+        title: state.bargeHealth <= 0 ? "CHAINWORKS COLLAPSE" : "ARRAY FAILURE — CABLE SNAPPED",
+        subtitle: `Extracted ${state.relicRecoveredCount}/${LEVEL_5.targetRelics} relics in Subterranean Chainworks (${state.score} pts).`,
+        button: "RETRY LEVEL 5",
+      };
+    }
+
+    if (state.relicRecoveredCount >= LEVEL_5.targetRelics) {
+      return {
+        status: "win",
+        title: "CHAINWORKS MASTERED",
+        subtitle: `All ${LEVEL_5.targetRelics} relics hauled through Subterranean Chainworks! (${state.score} pts).`,
+        button: "PLAY AGAIN",
+      };
+    }
+
+    return { status: "playing" };
+  }
+
   if (state.level === 4) {
     if (collision.chainBroken || state.bargeHealth <= 0) {
       return {
@@ -94,10 +141,10 @@ export function checkLevelOutcome(state, collision) {
 
     if (state.relicRecoveredCount >= LEVEL_4.targetRelics) {
       return {
-        status: "win",
+        status: "win_next",
         title: "INFERNO CONQUERED",
-        subtitle: `Campaign complete! All ${LEVEL_4.targetRelics} relics recovered in Magnetic Ore Inferno (${state.score} pts).`,
-        button: "PLAY AGAIN",
+        subtitle: `Magnetic Ore Inferno cleared! Ready for Level 5: Subterranean Chainworks.`,
+        button: "NEXT LEVEL",
       };
     }
 
